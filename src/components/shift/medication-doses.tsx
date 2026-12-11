@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { MEDS_STYLE, clockTime, hhmm, parseYmd, shelterToday } from "@/lib/shift";
-import { doseNotGiven, flagCourseFinished, giveDose, undoDose } from "@/lib/actions/shift";
+import { MEDS_STYLE, clockTime, hhmm, isChartMedicine, parseYmd, shelterToday } from "@/lib/shift";
+import { chartNoneDue, doseNotGiven, flagCourseFinished, giveDose, undoDose } from "@/lib/actions/shift";
 import type { DoseReason, DueDose, Medication, VetAppointment } from "@/lib/care-data";
 
 const REASONS: { key: DoseReason; label: string }[] = [
@@ -99,25 +99,30 @@ export function MedicationSection({ doses, readOnly = false }: { doses: DueDose[
         <p className="m-0 border-t border-line px-3 py-3 text-sm text-ink-muted">No medications due this shift.</p>
       )}
       <div className="divide-y divide-line border-t border-line empty:hidden">
-        {doses.map((d) => (
-          <div key={d.medication.id} className="flex items-center gap-2.5 px-3 py-[9px]">
+        {doses.map((d) => {
+          // A heartworm chart line: two ways to record it, and the tick box
+          // alone can't say which, so it only unticks.
+          const chart = isChartMedicine(d.medication.medicine);
+          const ticked = d.status === "given" || d.status === "none_due";
+          return (
+          <div key={d.medication.id} className={`flex gap-2.5 px-3 py-[9px] ${chart ? "flex-wrap items-start" : "items-center"}`}>
             <button
               type="button"
-              disabled={readOnly || isPending || d.status === "not_given"}
-              onClick={() => run(() => (d.status === "given" ? undoDose(d.medication.id) : giveDose(d.medication.id)))}
-              aria-label={d.status === "given" ? "Untick: not given yet" : "Given"}
+              disabled={readOnly || isPending || d.status === "not_given" || (chart && d.status === null)}
+              onClick={() => run(() => (ticked ? undoDose(d.medication.id) : giveDose(d.medication.id)))}
+              aria-label={ticked ? "Untick: not recorded yet" : chart ? "Not recorded yet" : "Given"}
               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border-2 text-xs font-extrabold disabled:cursor-default ${
-                d.status === "given"
+                ticked
                   ? "border-ok bg-ok text-white"
                   : d.status === "not_given"
                     ? "border-danger bg-[#FDECEC] text-danger"
                     : "border-line-cool bg-white"
               }`}
             >
-              {d.status === "given" ? "✓" : d.status === "not_given" ? "✕" : ""}
+              {ticked ? "✓" : d.status === "not_given" ? "✕" : ""}
             </button>
             <div className="min-w-0 flex-1">
-              <div className={`text-[13.5px] font-extrabold leading-[1.35] ${d.status === "given" ? "text-ink-muted line-through" : "text-foreground"}`}>
+              <div className={`text-[13.5px] font-extrabold leading-[1.35] ${ticked ? "text-ink-muted line-through" : "text-foreground"}`}>
                 {d.medication.dogName}
               </div>
               {d.fromMorning && (
@@ -146,7 +151,12 @@ export function MedicationSection({ doses, readOnly = false }: { doses: DueDose[
                   </button>
                 )
               )}
-              {d.status === "given" && d.at && (
+              {chart && ticked && (
+                <div className="mt-[3px] text-[11px] font-bold text-ok">
+                  Checked chart: {d.status === "given" ? "given" : "none due today"}
+                </div>
+              )}
+              {ticked && d.at && (
                 <div className="mt-[3px] text-[10.5px] font-semibold text-ok">
                   {d.byInitials} &middot; {clockTime(d.at)}
                 </div>
@@ -161,15 +171,25 @@ export function MedicationSection({ doses, readOnly = false }: { doses: DueDose[
               )}
             </div>
             {!readOnly && d.status === null && (
-              <div className="flex shrink-0 gap-1.5">
+              <div className={chart ? "flex w-full flex-wrap gap-1.5 pl-[30px]" : "flex shrink-0 gap-1.5"}>
                 <button
                   type="button"
                   disabled={isPending}
                   onClick={() => run(() => giveDose(d.medication.id))}
                   className="h-9 rounded-[var(--radius)] bg-ok px-3 text-[13px] font-extrabold text-white disabled:opacity-50"
                 >
-                  Given
+                  {chart ? "Checked chart: given" : "Given"}
                 </button>
+                {chart && (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => run(() => chartNoneDue(d.medication.id))}
+                    className="h-9 rounded-[var(--radius)] border-[1.5px] border-ok px-3 text-[13px] font-extrabold text-ok disabled:opacity-50"
+                  >
+                    Checked chart: none due today
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={isPending}
@@ -181,7 +201,8 @@ export function MedicationSection({ doses, readOnly = false }: { doses: DueDose[
               </div>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
       {notGiven && <NotGivenDialog dose={notGiven} onClose={() => setNotGiven(null)} />}
       {finished && <CourseFinishedDialog dose={finished} onClose={() => setFinished(null)} />}

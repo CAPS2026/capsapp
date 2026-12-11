@@ -31,7 +31,7 @@ import {
   type EmailPreview,
 } from "@/lib/shift-email";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { GUEST_NAME_MAX, distanceMetres, firstName, minutesLate, parseYmd, sessionInstant, shelterToday, shiftDay, type Part } from "@/lib/shift";
+import { GUEST_NAME_MAX, distanceMetres, firstName, isChartMedicine, minutesLate, parseYmd, sessionInstant, shelterToday, shiftDay, type Part } from "@/lib/shift";
 
 type Result = { error: string } | { error?: undefined };
 
@@ -928,7 +928,25 @@ export async function giveDose(medicationId: string): Promise<Result> {
   return {};
 }
 
-/** Untick a dose ticked "given" by mistake. A "not given" is never undone
+/** A heartworm chart line: staff checked the paper chart and no dose was due. */
+export async function chartNoneDue(medicationId: string): Promise<Result> {
+  const r = await dueDoseForShift(medicationId);
+  if ("error" in r) return { error: r.error as string };
+  if (!isChartMedicine(r.med.medicine)) return { error: "That medication isn't on a paper chart." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("medication_dose").insert({
+    medication_id: medicationId,
+    date: r.open.date,
+    part: r.open.part,
+    status: "none_due",
+    actioned_by: r.me.id,
+  });
+  if (error) return { error: error.code === "23505" ? "That dose has already been recorded." : error.message };
+  bust();
+  return {};
+}
+
+/** Untick a dose ticked "given" (or "none due") by mistake. A "not given" is never undone
  *  here: Shayna has already been told. */
 export async function undoDose(medicationId: string): Promise<Result> {
   const r = await dueDoseForShift(medicationId);
@@ -940,7 +958,7 @@ export async function undoDose(medicationId: string): Promise<Result> {
     .eq("medication_id", medicationId)
     .eq("date", r.open.date)
     .eq("part", r.open.part)
-    .eq("status", "given");
+    .in("status", ["given", "none_due"]);
   if (error) return { error: error.message };
   bust();
   return {};

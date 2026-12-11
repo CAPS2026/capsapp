@@ -137,10 +137,14 @@ export const DOSE_REASON_LABEL: Record<DoseReason, string> = {
   other: "Other",
 };
 
+/** "none_due": a heartworm chart line where staff checked the paper chart and
+ *  no dose was due (see isChartMedicine). */
+export type DoseStatus = "given" | "not_given" | "none_due";
+
 export type DueDose = {
   medication: Medication;
   /** Null until someone records it. */
-  status: "given" | "not_given" | null;
+  status: DoseStatus | null;
   reason: DoseReason | null;
   note: string | null;
   byName: string | null;
@@ -167,7 +171,7 @@ export async function getDueDoses(date: string, part: Part): Promise<DueDose[]> 
   type RawDose = {
     medication_id: string;
     part: Part;
-    status: "given" | "not_given";
+    status: DoseStatus;
     reason: DoseReason | null;
     note: string | null;
     actioned_at: string;
