@@ -17,6 +17,7 @@ import { shiftDb } from "@/lib/shift-db";
 import { DOSE_REASON_LABEL, VET_KIND_LABEL, getDueDoses, getVetAppointments, getVolunteerCount } from "@/lib/care-data";
 import {
   PART_LABEL,
+  isChartMedicine,
   CATEGORY_LABEL,
   SHELTER_TZ,
   clockTime,
@@ -529,7 +530,9 @@ async function buildSession(date: string, part: Part): Promise<Built> {
   // recorded is called out, not left out.
   const meds = doses.map((d) => {
     const what = `${d.medication.dogName}, ${d.medication.medicine}${d.fromMorning ? " (not done this morning)" : ""}`;
-    if (d.status === "given") return { text: `${what}: given by ${d.byName ?? "someone"}, ${d.at ? timeLabel(d.at) : ""}`.trim(), problem: false };
+    const chart = isChartMedicine(d.medication.medicine) ? "chart checked, " : "";
+    if (d.status === "none_due") return { text: `${what}: chart checked, none due today, ${d.byName ?? "someone"}${d.at ? `, ${timeLabel(d.at)}` : ""}`, problem: false };
+    if (d.status === "given") return { text: `${what}: ${chart}given by ${d.byName ?? "someone"}, ${d.at ? timeLabel(d.at) : ""}`.trim(), problem: false };
     if (d.status === "not_given") {
       const why = d.reason ? DOSE_REASON_LABEL[d.reason] : "no reason";
       return { text: `${what}: NOT GIVEN (${why}${d.note ? `, ${d.note}` : ""}), ${d.byName ?? ""}`.replace(/, $/, ""), problem: d.reason !== "away" };

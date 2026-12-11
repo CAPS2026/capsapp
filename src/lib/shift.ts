@@ -276,6 +276,13 @@ export const BUTTON_COLOURS = {
 
 export const MEDS_STYLE = { accent: "#B0306A", tint: "#FBE9F1", ink: "#7E1F4A" };
 
+/** A heartworm line, "Refer to the medication chart and check the heartworm
+ *  schedule": the dose is on the paper chart, not in the app, so staff record
+ *  either that they checked the chart and gave it, or that none was due. */
+export function isChartMedicine(medicine: string): boolean {
+  return /^refer to the medication chart/i.test(medicine.trim());
+}
+
 /** The shift card's colour: teal for a morning, indigo for an afternoon
  *  (chosen by Julie so neither matches a checklist section). */
 export const PART_STYLE: Record<Part, { accent: string; tint: string; ink: string }> = {
