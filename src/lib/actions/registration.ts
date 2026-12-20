@@ -15,6 +15,7 @@ import type { homePayload } from "@/lib/homecare-form";
 import { parentConsentEmail } from "@/lib/consent-email";
 import { sendHomecareEmails } from "@/lib/homecare-notify";
 import { addAdoptionInterest, sendAdoptionEmails } from "@/lib/adoption-notify";
+import { sendNewVolunteerEmails } from "@/lib/volunteer-notify";
 import { savePersonPhotoFromDataUrl } from "@/lib/person-photo-upload";
 
 // Public, unauthenticated intake. Runs with the service-role client because
@@ -290,6 +291,21 @@ export async function registerVolunteer(input: {
       wantsJailBreak: input.jailBreakInterest,
       jailBreakRoleId:
         (insertedRoles ?? []).find((r) => r.role === "jailbreak_carer")?.id ?? null,
+    });
+  }
+
+  // On-site volunteer: a welcome to them and a notice to CAPS (replaces the
+  // old Make "Welcome to the CAPS Team" email). Best-effort.
+  if (interests.length > 0) {
+    await sendNewVolunteerEmails({
+      supabase,
+      personId: personRow.id,
+      firstName,
+      name: `${firstName} ${surname}`,
+      email,
+      phone,
+      interests,
+      minor,
     });
   }
 

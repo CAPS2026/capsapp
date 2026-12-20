@@ -6,7 +6,8 @@
 // server actions that have done their own checks.
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, siteUrl } from "@/lib/email";
-import { DEFAULT_ADMIN_EMAIL, esc, shell } from "@/lib/homecare";
+import { esc, shell } from "@/lib/homecare";
+import { notificationRecipient } from "@/lib/notify-recipients";
 
 /** Adds a pending adopter role unless they already have one. Returns whether one was added. */
 export async function addAdoptionInterest(
@@ -40,8 +41,8 @@ export async function sendAdoptionEmails(
   p: { personId: string; firstName: string; name: string; email: string; phone: string },
 ): Promise<void> {
   try {
-    const { data: settings } = await admin.from("org_settings").select("admin_notification_email").maybeSingle();
-    const to = (settings?.admin_notification_email as string | undefined)?.trim() || DEFAULT_ADMIN_EMAIL;
+    // Adoption notices go with homecare to the homecare address (Shayna).
+    const to = await notificationRecipient(admin, "homecare");
     const link = `${siteUrl()}/people/${p.personId}`;
 
     const admin1 = await sendEmail({
