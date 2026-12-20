@@ -868,7 +868,7 @@ export async function resolveHealthConcern(id: string, note: string): Promise<Re
     .select("id");
   if (error) return { error: error.message };
   if (!data || data.length === 0) return { error: "That concern has already been marked as dealt with." };
-  revalidatePath("/shift/handover");
+  revalidatePath("/shift/health");
   return {};
 }
 

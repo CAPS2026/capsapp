@@ -78,7 +78,7 @@ export default async function HealthConcernLinkPage({ params }: { params: Promis
             ) : healthLinkExpired(c.created_at) ? (
               <p className="m-0 rounded-md bg-warm-tint px-3 py-2 text-sm font-semibold text-warm-ink">
                 This link has expired (links work for {HEALTH_LINK_DAYS} days). Please mark it as dealt with on the
-                Handover log tab in the staff app.
+                Health concerns tab in the staff app.
               </p>
             ) : (
               <HealthLinkButton token={token} />

@@ -1,23 +1,22 @@
 import { redirect } from "next/navigation";
 import { getCurrentPerson } from "@/lib/auth";
 import { getActiveShiftPerson } from "@/lib/shift-identity";
-import { getHandoverNotes, getHealthConcerns } from "@/lib/shift-data";
+import { getHandoverNotes } from "@/lib/shift-data";
 import { HandoverLog } from "@/components/shift/handover-log";
-import { HealthConcernsList } from "@/components/shift/health-concerns-list";
 
+/** Handover notes only, so they start at the top of the page. Health
+ *  concerns have their own tab (/shift/health). */
 export default async function HandoverPage() {
   const [active, me] = await Promise.all([getActiveShiftPerson(), getCurrentPerson()]);
-  // Caretakers pick their name first. Admins (on their own phone or
-  // computer) can come straight here to see and deal with health concerns.
+  // Caretakers pick their name first. Admins can come straight here.
   if (!active && !me?.isAdmin) redirect("/shift");
 
-  const [notes, concerns] = await Promise.all([getHandoverNotes(), getHealthConcerns()]);
+  const notes = await getHandoverNotes();
   // Notes ticked off more than 3 days ago are folded away.
   const foldBefore = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
-      <HealthConcernsList concerns={concerns} isAdmin={me?.isAdmin ?? false} />
+    <div className="max-w-2xl">
       <HandoverLog notes={notes} foldBefore={foldBefore} />
     </div>
   );

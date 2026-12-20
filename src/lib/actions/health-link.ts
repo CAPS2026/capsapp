@@ -42,7 +42,7 @@ export async function resolveHealthConcernByToken(token: string, note: string): 
   if (!existing) return { error: "This link isn't valid." };
   if (healthLinkExpired(existing.created_at as string)) {
     return {
-      error: `This link has expired (links work for ${HEALTH_LINK_DAYS} days). Please mark it as dealt with on the Handover log tab in the staff app.`,
+      error: `This link has expired (links work for ${HEALTH_LINK_DAYS} days). Please mark it as dealt with on the Health concerns tab in the staff app.`,
     };
   }
   const { data, error } = await admin
@@ -57,6 +57,6 @@ export async function resolveHealthConcernByToken(token: string, note: string): 
     .select("id");
   if (error) return { error: error.message };
   if (!data || data.length === 0) return { error: "That concern has already been marked as dealt with." };
-  revalidatePath("/shift/handover");
+  revalidatePath("/shift/health");
   return {};
 }

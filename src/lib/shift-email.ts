@@ -744,7 +744,7 @@ export async function sendHealthConcernEmail(opts: {
   const { data: tokenRow } = await supabase.from("health_concern").select("token").eq("id", opts.concernId).maybeSingle();
   const token = (tokenRow as { token?: string } | null)?.token;
   const link = token ? `${siteUrl()}/approve/health/${token}` : null;
-  const linkNote = `This link works for ${HEALTH_LINK_DAYS} days. After that, mark it as dealt with on the Handover log tab in the staff app.`;
+  const linkNote = `This link works for ${HEALTH_LINK_DAYS} days. After that, mark it as dealt with on the Health concerns tab in the staff app.`;
 
   // Photos: small previews that open the full photo. The links are signed and
   // last three days, so an old forwarded email stops showing them. The page

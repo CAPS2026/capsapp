@@ -309,6 +309,17 @@ export async function getOpenHandoverCount(): Promise<number> {
   return count ?? 0;
 }
 
+/** How many health concerns have not been dealt with yet. */
+export async function getOpenHealthConcernCount(): Promise<number> {
+  const supabase = await shiftDb();
+  const { count, error } = await supabase
+    .from("health_concern")
+    .select("id", { count: "exact", head: true })
+    .is("resolved_at", null);
+  if (error) console.error("getOpenHealthConcernCount failed", error);
+  return count ?? 0;
+}
+
 /** Dog names typed before in the staff app (health concerns, medications,
  *  vet appointments), for suggestions while typing. */
 export async function getAllDogNames(): Promise<string[]> {
