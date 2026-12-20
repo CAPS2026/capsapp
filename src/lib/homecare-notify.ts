@@ -4,7 +4,8 @@
 // registration and the staff "add jail break / foster" form.
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, siteUrl } from "@/lib/email";
-import { DEFAULT_ADMIN_EMAIL, adminNotificationEmail, applicantAckEmail } from "@/lib/homecare";
+import { adminNotificationEmail, applicantAckEmail } from "@/lib/homecare";
+import { notificationRecipient } from "@/lib/notify-recipients";
 
 export async function sendHomecareEmails(opts: {
   supabase: ReturnType<typeof createAdminClient>;
@@ -20,12 +21,9 @@ export async function sendHomecareEmails(opts: {
   jailBreakRoleId: string | null;
 }) {
   try {
-    const { data: settings } = await opts.supabase
-      .from("org_settings")
-      .select("admin_notification_email")
-      .maybeSingle();
-    const adminEmail =
-      (settings?.admin_notification_email as string | undefined)?.trim() || DEFAULT_ADMIN_EMAIL;
+    // Homecare notices go to the homecare address (Shayna), falling back
+    // to the admin address if that's blank.
+    const adminEmail = await notificationRecipient(opts.supabase, "homecare");
 
     let jailBreakApproveUrl: string | null = null;
     if (opts.wantsJailBreak && opts.jailBreakRoleId) {
