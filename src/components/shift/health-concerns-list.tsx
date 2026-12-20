@@ -7,22 +7,78 @@ import { PART_LABEL, clockTime, parseYmd } from "@/lib/shift";
 import type { HealthConcernRow } from "@/lib/shift-data";
 import { PhotoThumbs } from "@/components/shift/photo-thumbs";
 
-/** Health concerns, on the Handover log tab: the ones not yet dealt with
- *  first. Everyone can see whether a concern has been dealt with; only
+const sameDog = (a: string | null, b: string | null) => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+
+/** The Health concerns tab. Waiting ones at the top; once an admin marks one
+ *  as dealt with it moves into the "Dealt with" archive, which stays closed
+ *  until tapped and can be narrowed to one dog. Everyone sees both; only
  *  admins can mark one as dealt with, with an optional note of what was
  *  done. */
 export function HealthConcernsList({ concerns, isAdmin }: { concerns: HealthConcernRow[]; isAdmin: boolean }) {
-  const open = concerns.filter((c) => !c.resolvedAt).length;
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [dog, setDog] = useState<string | null>(null);
+
+  const waiting = concerns.filter((c) => !c.resolvedAt);
+  const dealt = concerns.filter((c) => c.resolvedAt);
+  // One button per dog, however the name was capitalised.
+  const dogs = dealt
+    .map((c) => c.dogName?.trim() ?? "")
+    .filter((n, i, all) => n !== "" && all.findIndex((x) => sameDog(x, n)) === i)
+    .sort((a, b) => a.localeCompare(b));
+  const shown = dog === null ? dealt : dealt.filter((c) => sameDog(c.dogName, dog));
+
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="m-0 text-base font-extrabold" style={{ fontFamily: "var(--font-display)" }}>
-        Health concerns{open > 0 ? ` (${open} not yet dealt with)` : ""}
-      </h2>
-      {concerns.length === 0 && <p className="m-0 text-sm text-ink-muted">No health concerns raised.</p>}
-      {concerns.map((c) => (
-        <Concern key={c.id} c={c} isAdmin={isAdmin} />
-      ))}
-    </section>
+    <div className="flex flex-col gap-5">
+      <section className="flex flex-col gap-2">
+        <h2 className="m-0 text-base font-extrabold" style={{ fontFamily: "var(--font-display)" }}>
+          Waiting for Shayna{waiting.length > 0 ? ` (${waiting.length})` : ""}
+        </h2>
+        {waiting.length === 0 && <p className="m-0 text-sm text-ink-muted">No health concerns waiting.</p>}
+        {waiting.map((c) => (
+          <Concern key={c.id} c={c} isAdmin={isAdmin} />
+        ))}
+      </section>
+
+      {dealt.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <button
+            type="button"
+            aria-expanded={archiveOpen}
+            onClick={() => setArchiveOpen((v) => !v)}
+            className="flex min-h-12 w-full items-center justify-between rounded-[var(--radius)] border-2 border-ok bg-card px-4 text-[17px] font-extrabold text-[#2F7D53]"
+          >
+            <span>Dealt with ({dealt.length})</span>
+            <span>
+              {archiveOpen ? "Hide" : "Show"} <span aria-hidden="true">{archiveOpen ? "▴" : "▾"}</span>
+            </span>
+          </button>
+          {archiveOpen && (
+            <>
+              {dogs.length > 1 && (
+                <div className="flex flex-wrap gap-1.5 py-1">
+                  {[null, ...dogs].map((d) => (
+                    <button
+                      key={d ?? "all"}
+                      type="button"
+                      aria-pressed={dog === d}
+                      onClick={() => setDog(d)}
+                      className={`min-h-10 rounded-full border px-4 text-sm font-extrabold ${
+                        dog === d ? "border-brand bg-brand text-white" : "border-line-cool bg-card text-brand-ink"
+                      }`}
+                    >
+                      {d ?? "All dogs"}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {shown.map((c) => (
+                <Concern key={c.id} c={c} isAdmin={isAdmin} />
+              ))}
+            </>
+          )}
+        </section>
+      )}
+    </div>
   );
 }
 

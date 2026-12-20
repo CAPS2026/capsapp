@@ -5,7 +5,7 @@ import { getCurrentPerson } from "@/lib/auth";
 import { getActiveShiftPerson } from "@/lib/shift-identity";
 import { getLeaveNoticesForShift } from "@/lib/leave-data";
 import { ensureRosterSession, getHealthWatch, getOpenShift, getRosterDayDetail, getShiftSettings } from "@/lib/shift-data";
-import { getOpenHandoverCount, getVetAppointments, getVolunteerCount } from "@/lib/care-data";
+import { getOpenHandoverCount, getOpenHealthConcernCount, getVetAppointments, getVolunteerCount } from "@/lib/care-data";
 import { sessionInstant, shelterToday } from "@/lib/shift";
 import { LateReasonGate } from "@/components/shift/late-reason-gate";
 import { ReopenedGate } from "@/components/shift/reopened-gate";
@@ -40,10 +40,11 @@ export default async function ShiftLayout({ children }: { children: React.ReactN
   }
 
   const today = shelterToday();
-  const [openShift, settings, openHandoverCount, todayRoster, vetToday] = await Promise.all([
+  const [openShift, settings, openHandoverCount, openHealthCount, todayRoster, vetToday] = await Promise.all([
     active ? getOpenShift(active.id) : Promise.resolve(null),
     getShiftSettings(),
     getOpenHandoverCount(),
+    getOpenHealthConcernCount(),
     getRosterDayDetail(today),
     getVetAppointments(today, today),
   ]);
@@ -115,7 +116,7 @@ export default async function ShiftLayout({ children }: { children: React.ReactN
         />
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <ShiftTabs />
+        <ShiftTabs openHealthCount={openHealthCount} />
         <main className="flex-1 overflow-y-auto border-t border-line bg-background p-4 md:px-[18px] md:pb-6 md:pt-3.5">
           {children}
         </main>

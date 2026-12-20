@@ -1229,7 +1229,7 @@ export async function getSessionHealthConcerns(date: string, part: Part): Promis
 }
 
 // ---------------------------------------------------------------------------
-// Health concerns list (Handover log tab) and dog name suggestions
+// Health concerns list (Health concerns tab) and dog name suggestions
 // ---------------------------------------------------------------------------
 
 export type HealthConcernRow = {
@@ -1248,9 +1248,9 @@ export type HealthConcernRow = {
   photoUrls: string[];
 };
 
-/** Recent health concerns: not yet dealt with first (newest first), then
- *  the ones already dealt with. */
-export async function getHealthConcerns(limit = 40): Promise<HealthConcernRow[]> {
+/** Health concerns: not yet dealt with first, then the ones already dealt
+ *  with (the archive), each newest first. */
+export async function getHealthConcerns(limit = 500): Promise<HealthConcernRow[]> {
   const supabase = await shiftDb();
   const { data, error } = await supabase
     .from("health_concern")
@@ -1258,6 +1258,8 @@ export async function getHealthConcerns(limit = 40): Promise<HealthConcernRow[]>
       "id, dog_name, urgent, body, date, part, created_at, resolved_at, resolved_by_name, resolved_note, photo_paths, " +
         "person:people!health_concern_person_id_fkey(first_name, surname), shift:shift_log!health_concern_shift_log_id_fkey(guest_name)",
     )
+    // Open ones first, so the limit can never cut one off.
+    .order("resolved_at", { ascending: false, nullsFirst: true })
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) console.error("getHealthConcerns failed", error);
@@ -1291,6 +1293,7 @@ export async function getHealthConcerns(limit = 40): Promise<HealthConcernRow[]>
     resolvedNote: r.resolved_note,
     photoUrls: (r.photo_paths ?? []).map((p) => signed.get(p)).filter((u): u is string => !!u),
   }));
+  mapped.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return [...mapped.filter((r) => !r.resolvedAt), ...mapped.filter((r) => r.resolvedAt)];
 }
 
